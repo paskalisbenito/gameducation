@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARTVENTURE: Petualangan Budaya Indonesia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* Custom CSS untuk Tema Game */
+        :root {
+            --navy-dark: #081426;
+            --blue-light: #4DA3FF;
+            --silver-white: #E6E9F2;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--navy-dark);
+            color: var(--silver-white);
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        
+        /* Utility Classes */
+        .bg-navy { background-color: var(--navy-dark); }
+        .bg-blue-light { background-color: var(--blue-light); }
+        .bg-silver { background-color: var(--silver-white); }
+        .text-navy { color: var(--navy-dark); }
+        .text-blue-light { color: var(--blue-light); }
+        .text-silver { color: var(--silver-white); }
+        .border-blue-light { border-color: var(--blue-light); }
+        
+        /* Game Button Style */
+        .btn-game {
+            background: linear-gradient(180deg, #4DA3FF 0%, #2575fc 100%);
+            border: 2px solid #E6E9F2;
+            box-shadow: 0 4px 0 #1a5bbf;
+            transition: all 0.1s;
+        }
+        .btn-game:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #1a5bbf;
+        }
+        .btn-game:disabled {
+            background: #666;
+            box-shadow: 0 4px 0 #444;
+            border-color: #888;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Screen Management */
+        .screen { display: none; }
+        .screen.active { display: flex; animation: fadeIn 0.4s ease-in-out; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Drag and Drop Styles */
+        .draggable {
+            cursor: grab;
+        }
+        .draggable:active {
+            cursor: grabbing;
+        }
+        .dropzone {
+            border: 2px dashed var(--silver-white);
+            transition: background-color 0.2s;
+        }
+        .dropzone.dragover {
+            background-color: rgba(77, 163, 255, 0.3);
+            border-color: var(--blue-light);
+        }
+        .dropzone.correct {
+            border: 2px solid #4ade80;
+            background-color: rgba(74, 222, 128, 0.2);
+        }
+
+        /* Certificate Frame */
+        .cert-frame {
+            border: 8px double #d4af37;
+            background: url('https://placehold.co/800x600/E6E9F2/081426?text=+') center/cover no-repeat;
+            background-color: var(--silver-white);
+        }
+
+        /* Subtle Cultural Pattern Background */
+        .bg-cultural-pattern {
+            background-image: 
+                radial-gradient(var(--blue-light) 1px, transparent 1px),
+                radial-gradient(var(--blue-light) 1px, transparent 1px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            background-color: var(--navy-dark);
+            opacity: 0.95;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--navy-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--blue-light); border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-cultural-pattern h-screen w-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- Modal / Custom Alert Box -->
+    <div id="msgBox" class="fixed inset-0 bg-black bg-opacity-70 z-50 hidden flex-items-center justify-center p-4">
+        <div class="bg-silver text-navy p-6 rounded-xl max-w-sm w-full border-4 border-blue-light shadow-2xl text-center transform scale-95 transition-transform" id="msgBoxContent">
+            <h3 id="msgBoxTitle" class="text-2xl font-bold mb-2">Notifikasi</h3>
+            <p id="msgBoxText" class="mb-6 font-medium">Pesan di sini.</p>
+            <button onclick="closeMsgBox()" class="btn-game text-white font-bold py-2 px-6 rounded-full w-full">OK</button>
+        </div>
+    </div>
+
+    <!-- Sidebar (Hidden on Login Screen) -->
+    <aside id="sidebar" class="hidden w-full md:w-64 bg-[#0a1a35] border-b md:border-b-0 md:border-r border-[#1c3a6b] flex-col shadow-xl z-10 flex-shrink-0 transition-all duration-300 h-auto md:h-full">
+        <div class="p-4 border-b border-[#1c3a6b] flex justify-between items-center">
+            <h2 class="text-2xl font-black text-blue-light tracking-wider">ARTVENTURE</h2>
+            <!-- Mobile Menu Toggle -->
+            <button onclick="toggleMobileMenu()" class="md:hidden text-silver focus:outline-none text-2xl">☰</button>
+        </div>
+        <nav id="navMenu" class="flex-col p-2 space-y-2 hidden md:flex overflow-y-auto">
+            <button onclick="navTo('home')" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-semibold hover:bg-blue-light hover:text-navy transition">🏠 Beranda</button>
+            <button onclick="navTo('map')" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-semibold hover:bg-blue-light hover:text-navy transition">🗺️ Peta Level</button>
+            <button onclick="navTo('tujuan')" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-semibold hover:bg-blue-light hover:text-navy transition">🎯 Tujuan</button>
+            <button onclick="navTo('panduan')" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-semibold hover:bg-blue-light hover:text-navy transition">📖 Panduan</button>
+            <button onclick="navTo('studycase')" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-semibold hover:bg-blue-light hover:text-navy transition">💡 Kasus Nyata</button>
+            <button onclick="navTo('game1')" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-semibold hover:bg-blue-light hover:text-navy transition">🧩 Game Mencocokkan</button>
+            <button onclick="navTo('refleksi')" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-semibold hover:bg-blue-light hover:text-navy transition">✍️ Refleksi Diri</button>
+            <button onclick="navTo('profil')" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-semibold hover:bg-blue-light hover:text-navy transition">👤 Profil Diri</button>
+            <button onclick="navTo('sertifikat')" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-semibold hover:bg-blue-light hover:text-navy transition">📜 Sertifikat</button>
+        </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 relative overflow-y-auto w-full h-full flex flex-col items-center p-4 sm:p-8">
+        
+        <!-- Player Info Header (Hidden by default) -->
+        <div id="playerHeader" class="hidden w-full max-w-4xl flex justify-between items-center bg-[#0a1a35] p-3 sm:p-4 rounded-xl mb-6 border border-blue-light shadow-lg mt-2 md:mt-0">
+            <div class="flex items-center space-x-3">
+                <div class="text-3xl">👤</div>
+                <div>
+                    <div class="text-xs text-blue-light font-bold">Pemain</div>
+                    <div id="displayPlayerName" class="font-bold text-lg">Paskalis</div>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="text-center">
+                    <div class="text-xs text-blue-light font-bold">Nyawa</div>
+                    <div class="font-bold text-lg flex" id="lifeDisplay">❤️❤️❤️</div>
+                </div>
+                <div class="text-center hidden sm:block">
+                    <div class="text-xs text-blue-light font-bold">Level</div>
+                    <div class="font-bold text-lg text-yellow-400">★ 4</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 1: Login / Masukkan Nama -->
+        <div id="screen-login" class="screen active flex-col items-center justify-center w-full max-w-md h-full m-auto text-center space-y-8">
+            <div class="text-7xl mb-4 animate-bounce">🤖</div>
+            <h1 class="text-4xl sm:text-5xl font-black text-blue-light drop-shadow-md">ARTVENTURE</h1>
+            <p class="text-lg font-medium text-silver">Petualangan Budaya Indonesia</p>
+            
+            <div class="bg-silver p-6 rounded-2xl w-full shadow-2xl">
+                <label for="playerName" class="block text-navy font-bold text-xl mb-4">Masukkan Nama Kamu</label>
+                <input type="text" id="playerName" placeholder="Ketik nama di sini..." class="w-full p-4 rounded-xl border-2 border-blue-light bg-white text-navy font-bold text-lg mb-6 focus:outline-none focus:ring-4 focus:ring-blue-light focus:ring-opacity-50 text-center">
+                <button onclick="startGame()" class="btn-game text-white font-bold text-xl py-3 px-8 rounded-full w-full uppercase tracking-wider">Lanjut ></button>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: Beranda -->
+        <div id="screen-home" class="screen flex-col items-center justify-center w-full max-w-4xl h-full m-auto">
+            <div class="text-center space-y-6">
+                <div class="text-8xl mb-4">🤖</div>
+                <h2 class="text-4xl font-bold text-blue-light">Selamat Datang, <span id="homePlayerName" class="text-white"></span>!</h2>
+                <p class="text-xl max-w-2xl text-silver">Bersiaplah untuk memulai petualangan seru menjelajahi kekayaan seni dan budaya nusantara.</p>
+                <button onclick="navTo('map')" class="btn-game text-white font-bold text-xl py-3 px-8 rounded-full mt-6 shadow-lg shadow-blue-light/50">Mulai Petualangan ></button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: Peta Level -->
+        <div id="screen-map" class="screen flex-col w-full max-w-4xl m-auto">
+            <h2 class="text-3xl font-bold text-center text-blue-light mb-8">Pilih Level Budaya</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
+                <!-- Level Cards -->
+                <button onclick="navTo('game1')" class="bg-silver p-6 rounded-2xl border-4 border-blue-light hover:scale-105 transition-transform group text-left relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 text-6xl opacity-20 group-hover:opacity-100 transition-opacity">🏠</div>
+                    <h3 class="text-navy font-black text-2xl mb-1">1. Rumah Adat</h3>
+                    <p class="text-gray-600 font-semibold text-sm">Mengenal arsitektur nusantara</p>
+                    <div class="mt-4 flex gap-1 text-yellow-500">★★★</div>
+                </button>
+                
+                <button class="bg-[#1c3a6b] p-6 rounded-2xl border-4 border-gray-500 opacity-80 cursor-not-allowed text-left relative overflow-hidden" onclick="showMsg('Terkunci', 'Selesaikan Level 1 terlebih dahulu!')">
+                    <h3 class="text-gray-400 font-black text-2xl mb-1">2. Wayang</h3>
+                    <p class="text-gray-500 font-semibold text-sm">Terkunci</p>
+                    <div class="absolute right-4 top-1/2 transform -translate-y-1/2 text-3xl">🔒</div>
+                </button>
+
+                <button class="bg-[#1c3a6b] p-6 rounded-2xl border-4 border-gray-500 opacity-80 cursor-not-allowed text-left relative overflow-hidden" onclick="showMsg('Terkunci', 'Level ini masih terkunci.')">
+                    <h3 class="text-gray-400 font-black text-2xl mb-1">3. Batik</h3>
+                    <p class="text-gray-500 font-semibold text-sm">Terkunci</p>
+                    <div class="absolute right-4 top-1/2 transform -translate-y-1/2 text-3xl">🔒</div>
+                </button>
+                
+                <button class="bg-[#1c3a6b] p-6 rounded-2xl border-4 border-gray-500 opacity-80 cursor-not-allowed text-left relative overflow-hidden" onclick="showMsg('Terkunci', 'Level ini masih terkunci.')">
+                    <h3 class="text-gray-400 font-black text-2xl mb-1">4. Angklung</h3>
+                    <p class="text-gray-500 font-semibold text-sm">Terkunci</p>
+                    <div class="absolute right-4 top-1/2 transform -translate-y-1/2 text-3xl">🔒</div>
+                </button>
+                
+                <button class="bg-[#1c3a6b] p-6 rounded-2xl border-4 border-gray-500 opacity-80 cursor-not-allowed text-left relative overflow-hidden" onclick="showMsg('Terkunci', 'Level ini masih terkunci.')">
+                    <h3 class="text-gray-400 font-black text-2xl mb-1">5. Candi</h3>
+                    <p class="text-gray-500 font-semibold text-sm">Terkunci</p>
+                    <div class="absolute right-4 top-1/2 transform -translate-y-1/2 text-3xl">🔒</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 4: Tujuan Game -->
+        <div id="screen-tujuan" class="screen flex-col items-center justify-center w-full max-w-3xl m-auto text-center h-full">
+            <h2 class="text-4xl font-bold text-blue-light mb-8">Tujuan Game</h2>
+            <div class="bg-silver text-navy p-8 rounded-2xl shadow-xl w-full">
+                <p class="text-xl font-semibold mb-6 leading-relaxed">
+                    Mengenal dan memahami keragaman budaya Indonesia melalui cerita, permainan, dan refleksi diri.
+                </p>
+                <ul class="text-left space-y-4 font-medium text-lg ml-4 sm:ml-12">
+                    <li class="flex items-center"><span class="text-2xl mr-3">📚</span> Menambah pengetahuan budaya</li>
+                    <li class="flex items-center"><span class="text-2xl mr-3">🧠</span> Melatih berpikir kritis</li>
+                    <li class="flex items-center"><span class="text-2xl mr-3">❤️</span> Menumbuhkan rasa bangga terhadap budaya Indonesia</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- SCREEN 5: Panduan Game -->
+        <div id="screen-panduan" class="screen flex-col items-center justify-center w-full max-w-4xl m-auto h-full">
+            <div class="flex flex-col md:flex-row items-center justify-between w-full gap-8 bg-silver text-navy p-8 rounded-2xl">
+                <div class="flex-1 space-y-6 w-full">
+                    <h2 class="text-4xl font-bold text-blue-light drop-shadow-sm mb-6">Panduan Game</h2>
+                    
+                    <div class="flex items-start bg-white p-4 rounded-xl shadow-sm">
+                        <div class="text-3xl mr-4 bg-blue-light text-white w-12 h-12 flex items-center justify-center rounded-lg">👆</div>
+                        <div>
+                            <h4 class="font-bold text-xl">Klik / Tap</h4>
+                            <p class="text-gray-600">Untuk memilih, menekan tombol, atau berinteraksi.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start bg-white p-4 rounded-xl shadow-sm">
+                        <div class="text-3xl mr-4 bg-blue-light text-white w-12 h-12 flex items-center justify-center rounded-lg">🤚</div>
+                        <div>
+                            <h4 class="font-bold text-xl">Drag & Drop</h4>
+                            <p class="text-gray-600">Untuk memindahkan item atau mencocokkan objek.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start bg-white p-4 rounded-xl shadow-sm">
+                        <div class="text-3xl mr-4 bg-blue-light text-white w-12 h-12 flex items-center justify-center rounded-lg">🧭</div>
+                        <div>
+                            <h4 class="font-bold text-xl">Navigasi</h4>
+                            <p class="text-gray-600">Gunakan menu di samping untuk berpindah halaman.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex-shrink-0 flex flex-col items-center text-center">
+                    <div class="text-[150px] animate-pulse">🤖</div>
+                    <div class="bg-blue-light text-white font-bold px-6 py-3 rounded-full mt-4 shadow-lg">
+                        Yuk, mulai petualanganmu!
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 6: Kasus Nyata -->
+        <div id="screen-studycase" class="screen flex-col w-full max-w-3xl m-auto h-full justify-center">
+            <h2 class="text-3xl font-bold text-blue-light mb-6 text-center">Kasus Nyata (Refleksi Kritis)</h2>
+            <div class="bg-silver text-navy p-8 rounded-2xl shadow-xl">
+                <div class="flex items-start mb-6">
+                    <div class="text-4xl mr-4">🤔</div>
+                    <p class="text-xl font-bold leading-relaxed">
+                        Di sekolahmu, ada teman yang sering menyebarkan budaya asing dan mulai meremehkan budaya tradisional Indonesia. Menurutmu, apa yang paling tepat untuk dilakukan?
+                    </p>
+                </div>
+                
+                <p class="font-semibold text-gray-500 mb-4 text-center">Pilih jawaban yang menurutmu paling tepat!</p>
+                
+                <div class="space-y-4">
+                    <button onclick="checkCase('A')" class="w-full text-left bg-white border-2 border-gray-300 p-4 rounded-xl hover:border-blue-light hover:bg-blue-50 transition font-medium text-lg flex items-center group">
+                        <span class="w-8 h-8 rounded-full bg-gray-200 text-center flex items-center justify-center mr-4 group-hover:bg-blue-light group-hover:text-white font-bold transition">A</span>
+                        Ikut-ikutan saja karena itu sedang tren.
+                    </button>
+                    <button onclick="checkCase('B')" class="w-full text-left bg-white border-2 border-gray-300 p-4 rounded-xl hover:border-blue-light hover:bg-blue-50 transition font-medium text-lg flex items-center group">
+                        <span class="w-8 h-8 rounded-full bg-gray-200 text-center flex items-center justify-center mr-4 group-hover:bg-blue-light group-hover:text-white font-bold transition">B</span>
+                        Mengajak teman untuk mengenal budaya Indonesia lewat hal yang menyenangkan.
+                    </button>
+                    <button onclick="checkCase('C')" class="w-full text-left bg-white border-2 border-gray-300 p-4 rounded-xl hover:border-blue-light hover:bg-blue-50 transition font-medium text-lg flex items-center group">
+                        <span class="w-8 h-8 rounded-full bg-gray-200 text-center flex items-center justify-center mr-4 group-hover:bg-blue-light group-hover:text-white font-bold transition">C</span>
+                        Mengabaikannya dan tidak mau berteman dengannya.
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 7: Game 1 - Drag / Mencocokkan -->
+        <div id="screen-game1" class="screen flex-col w-full max-w-5xl m-auto h-full">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-3xl font-bold text-blue-light bg-[#0a1a35] px-4 py-2 rounded-xl shadow-lg border border-blue-light/30">Level 1 - Rumah Adat</h2>
+                <button onclick="showAnswers()" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg text-sm border border-gray-500 shadow-lg">Lihat Jawaban</button>
+            </div>
+            
+            <p class="text-center text-lg mb-6 bg-[#0a1a35] text-white p-3 rounded-lg border-2 border-blue-light shadow-lg">Cocokkan nama rumah adat dengan gambar yang benar dengan cara di-drag (ditarik) ke atas gambar!</p>
+            
+            <div class="flex flex-col lg:flex-row gap-8 w-full">
+                <!-- Drop Zones (Images/Placeholders) -->
+                <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4" id="dropzones">
+                    <div class="dropzone flex flex-col items-center justify-end p-4 rounded-xl h-48 bg-cover bg-center relative overflow-hidden group shadow-lg" style="background-image: url('https://images.unsplash.com/photo-1596401057633-54a8fe8ef647?auto=format&fit=crop&q=80&w=400&h=300');" data-match="gadang">
+                        <div class="absolute inset-0 bg-black bg-opacity-40 group-hover:bg-opacity-60 transition-all duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                            <span class="text-white font-bold text-lg bg-black/50 px-3 py-1 rounded-full">Tarik Jawaban Kesini</span>
+                        </div>
+                        <span class="relative z-10 text-sm font-bold text-white bg-navy/80 px-3 py-1 rounded border border-blue-light shadow-md w-full text-center">Sumatera Barat</span>
+                    </div>
+                    
+                    <div class="dropzone flex flex-col items-center justify-end p-4 rounded-xl h-48 bg-cover bg-center relative overflow-hidden group shadow-lg" style="background-image: url('https://images.unsplash.com/photo-1601058223689-0be09ee9fbcd?auto=format&fit=crop&q=80&w=400&h=300');" data-match="tongkonan">
+                        <div class="absolute inset-0 bg-black bg-opacity-40 group-hover:bg-opacity-60 transition-all duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                            <span class="text-white font-bold text-lg bg-black/50 px-3 py-1 rounded-full">Tarik Jawaban Kesini</span>
+                        </div>
+                        <span class="relative z-10 text-sm font-bold text-white bg-navy/80 px-3 py-1 rounded border border-blue-light shadow-md w-full text-center">Sulawesi Selatan</span>
+                    </div>
+                    
+                    <div class="dropzone flex flex-col items-center justify-end p-4 rounded-xl h-48 bg-cover bg-center relative overflow-hidden group shadow-lg" style="background-image: url('https://placehold.co/400x300/3d2b1f/ffffff?text=Rumah+Joglo+(Ilustrasi)');" data-match="joglo">
+                        <div class="absolute inset-0 bg-black bg-opacity-40 group-hover:bg-opacity-60 transition-all duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                            <span class="text-white font-bold text-lg bg-black/50 px-3 py-1 rounded-full">Tarik Jawaban Kesini</span>
+                        </div>
+                        <span class="relative z-10 text-sm font-bold text-white bg-navy/80 px-3 py-1 rounded border border-blue-light shadow-md w-full text-center">Jawa Tengah</span>
+                    </div>
+                    
+                    <div class="dropzone flex flex-col items-center justify-end p-4 rounded-xl h-48 bg-cover bg-center relative overflow-hidden group shadow-lg" style="background-image: url('https://placehold.co/400x300/2a3b1a/ffffff?text=Rumah+Honai+(Ilustrasi)');" data-match="honai">
+                        <div class="absolute inset-0 bg-black bg-opacity-40 group-hover:bg-opacity-60 transition-all duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                            <span class="text-white font-bold text-lg bg-black/50 px-3 py-1 rounded-full">Tarik Jawaban Kesini</span>
+                        </div>
+                        <span class="relative z-10 text-sm font-bold text-white bg-navy/80 px-3 py-1 rounded border border-blue-light shadow-md w-full text-center">Papua</span>
+                    </div>
+                </div>
+
+                <!-- Draggable Items -->
+                <div class="w-full lg:w-1/3 bg-silver p-6 rounded-2xl flex flex-col gap-4 shadow-xl border-4 border-white/20" id="draggables">
+                    <h3 class="text-navy font-black text-2xl mb-2 text-center border-b-2 border-gray-300 pb-2">Nama Rumah:</h3>
+                    
+                    <div draggable="true" class="draggable bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold p-4 rounded-xl text-center shadow-lg border-2 border-transparent hover:border-navy hover:scale-105 transition-transform" data-id="joglo">
+                        <span class="text-xl mr-2">📌</span> Joglo
+                    </div>
+                    <div draggable="true" class="draggable bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold p-4 rounded-xl text-center shadow-lg border-2 border-transparent hover:border-navy hover:scale-105 transition-transform" data-id="gadang">
+                        <span class="text-xl mr-2">📌</span> Rumah Gadang
+                    </div>
+                    <div draggable="true" class="draggable bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold p-4 rounded-xl text-center shadow-lg border-2 border-transparent hover:border-navy hover:scale-105 transition-transform" data-id="honai">
+                        <span class="text-xl mr-2">📌</span> Rumah Honai
+                    </div>
+                    <div draggable="true" class="draggable bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold p-4 rounded-xl text-center shadow-lg border-2 border-transparent hover:border-navy hover:scale-105 transition-transform" data-id="tongkonan">
+                        <span class="text-xl mr-2">📌</span> Rumah Tongkonan
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 text-center bg-[#0a1a35] px-6 py-2 rounded-full border border-blue-light/30 text-silver text-sm font-medium shadow-lg mx-auto inline-block">
+                💡 Tips: Tarik tombol biru di kanan ke kotak gambar di sebelah kiri.
+            </div>
+        </div>
+
+        <!-- SCREEN 8: Refleksi Diri -->
+        <div id="screen-refleksi" class="screen flex-col items-center justify-center w-full max-w-2xl m-auto h-full">
+            <h2 class="text-3xl font-bold text-blue-light mb-6">Refleksi Mandiri</h2>
+            <div class="bg-silver w-full p-8 rounded-2xl shadow-xl flex flex-col">
+                <div class="flex items-center mb-4 text-navy">
+                    <span class="text-3xl mr-3">📝</span>
+                    <label for="refleksiText" class="font-bold text-xl">Apa yang sudah kamu pelajari hari ini tentang budaya Indonesia?</label>
+                </div>
+                <textarea id="refleksiText" rows="6" placeholder="Tulis jawaban jujurmu di sini..." class="w-full p-4 rounded-xl border-2 border-blue-light focus:outline-none focus:ring-2 focus:ring-blue-light text-navy font-medium text-lg resize-none mb-4"></textarea>
+                <div class="flex justify-between items-end">
+                    <p class="text-gray-500 italic text-sm max-w-[200px]">"Jujur pada diri sendiri adalah langkah awal untuk menjadi lebih baik."</p>
+                    <button onclick="saveRefleksi()" class="btn-game text-white font-bold py-3 px-8 rounded-full">SIMPAN</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 9: Profil Diri -->
+        <div id="screen-profil" class="screen flex-col w-full max-w-4xl m-auto justify-center h-full">
+            <h2 class="text-3xl font-bold text-blue-light mb-8 text-center">Profil Diri</h2>
+            
+            <div class="bg-silver text-navy rounded-3xl p-8 flex flex-col md:flex-row gap-8 items-center shadow-xl">
+                <!-- Avatar -->
+                <div class="w-48 h-48 bg-gradient-to-br from-blue-400 to-navy rounded-full border-8 border-white shadow-lg overflow-hidden flex items-center justify-center flex-shrink-0">
+                    <div class="text-7xl">🧑‍🎓</div>
+                </div>
+                
+                <!-- Info -->
+                <div class="flex-1 w-full">
+                    <table class="w-full text-lg font-semibold border-collapse">
+                        <tbody>
+                            <tr class="border-b border-gray-300">
+                                <td class="py-3 text-gray-500 w-1/3">Nama</td>
+                                <td class="py-3">: <span id="profileName" class="text-navy">Paskalis</span></td>
+                            </tr>
+                            <tr class="border-b border-gray-300">
+                                <td class="py-3 text-gray-500">Kelas</td>
+                                <td class="py-3">: 10 SMK</td>
+                            </tr>
+                            <tr class="border-b border-gray-300">
+                                <td class="py-3 text-gray-500">Sekolah</td>
+                                <td class="py-3">: SMK Budi Luhur</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 text-gray-500">Level Saat Ini</td>
+                                <td class="py-3">: <span class="bg-yellow-400 text-white px-3 py-1 rounded-full text-sm ml-2">Level 4</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <div class="mt-6">
+                        <h4 class="font-bold text-gray-500 mb-3">Pencapaian:</h4>
+                        <div class="flex gap-4 flex-wrap">
+                            <div class="bg-white px-4 py-2 rounded-xl shadow-sm border border-gray-200 flex items-center gap-2">
+                                <span>🛡️</span> Pejuang Budaya
+                            </div>
+                            <div class="bg-white px-4 py-2 rounded-xl shadow-sm border border-gray-200 flex items-center gap-2">
+                                <span>🎨</span> Pecinta Seni
+                            </div>
+                            <div class="bg-white px-4 py-2 rounded-xl shadow-sm border border-blue-light/50 flex items-center gap-2 bg-blue-50 text-blue-600">
+                                <span>🚢</span> Penjelajah Nusantara
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 10: Sertifikat -->
+        <div id="screen-sertifikat" class="screen flex-col items-center justify-center w-full max-w-4xl m-auto h-full">
+            <h2 class="text-3xl font-bold text-blue-light mb-4">Pencapaian Akhir</h2>
+            
+            <div class="cert-frame w-full max-w-3xl p-2 rounded-lg shadow-2xl relative">
+                <!-- Inner Border -->
+                <div class="border-4 border-dashed border-[#d4af37] h-full w-full p-8 md:p-12 text-center text-navy bg-white/90 backdrop-blur-sm relative flex flex-col items-center justify-center">
+                    
+                    <!-- Decor -->
+                    <div class="absolute top-4 left-4 text-3xl">⚜️</div>
+                    <div class="absolute top-4 right-4 text-3xl">⚜️</div>
+                    <div class="absolute bottom-4 left-4 text-3xl">⚜️</div>
+                    <div class="absolute bottom-4 right-4 text-3xl">⚜️</div>
+
+                    <h1 class="text-4xl md:text-5xl font-black text-[#8B6508] mb-2 uppercase tracking-widest font-serif">Sertifikat</h1>
+                    <p class="text-lg font-medium text-gray-600 mb-6 uppercase tracking-wider">Penghargaan Diberikan Kepada</p>
+                    
+                    <h2 id="certName" class="text-3xl md:text-4xl font-bold border-b-2 border-[#8B6508] inline-block px-8 pb-2 mb-6 text-navy" style="font-family: 'Times New Roman', serif; font-style: italic;">
+                        Paskalis Benito Tegar Pamungkas
+                    </h2>
+                    
+                    <p class="text-gray-600 font-medium mb-2">Sebagai</p>
+                    <h3 class="text-2xl font-black text-[#081426] mb-6 tracking-wide">PENJELAJAH BUDAYA INDONESIA</h3>
+                    
+                    <p class="text-sm md:text-base text-gray-700 max-w-md mx-auto mb-8 leading-relaxed">
+                        Terima kasih telah berpartisipasi dalam petualangan seru mengenai budaya Indonesia dan menunjukkan dedikasi yang tinggi.
+                    </p>
+                    
+                    <div class="flex justify-between items-end w-full px-8 mt-auto">
+                        <div class="text-left">
+                            <p class="font-bold text-lg mb-1">ARTVENTURE</p>
+                            <p class="text-xs text-gray-500 border-t border-gray-400 pt-1">Developer</p>
+                        </div>
+                        <div class="text-6xl absolute bottom-8 left-1/2 transform -translate-x-1/2">
+                            🏆
+                        </div>
+                        <div class="text-right">
+                            <p id="certDate" class="font-bold text-lg mb-1">28 Oktober 2026</p>
+                            <p class="text-xs text-gray-500 border-t border-gray-400 pt-1">Tanggal</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <button onclick="downloadCert()" class="btn-game text-white font-bold text-lg py-3 px-8 rounded-full mt-8 shadow-xl flex items-center gap-2">
+                <span>⬇️</span> DOWNLOAD SERTIFIKAT
+            </button>
+            <p class="text-gray-400 text-sm mt-3 text-center">Sertifikat dan achievement bisa diunduh setelah menyelesaikan permainan.</p>
+        </div>
+
+    </main>
+
+    <script>
+        // --- State Management ---
+        const gameState = {
+            playerName: "",
+            lives: 3,
+            matchedCount: 0,
+            totalPairs: 4
+        };
+
+        // --- DOM Elements ---
+        const screens = document.querySelectorAll('.screen');
+        const sidebar = document.getElementById('sidebar');
+        const playerHeader = document.getElementById('playerHeader');
+        const navMenu = document.getElementById('navMenu');
+        
+        // --- Modal/Message Box Functions ---
+        const msgBox = document.getElementById('msgBox');
+        const msgBoxContent = document.getElementById('msgBoxContent');
+        const msgBoxTitle = document.getElementById('msgBoxTitle');
+        const msgBoxText = document.getElementById('msgBoxText');
+
+        function showMsg(title, text) {
+            msgBoxTitle.textContent = title;
+            msgBoxText.textContent = text;
+            msgBox.classList.remove('hidden');
+            msgBox.classList.add('flex');
+            setTimeout(() => {
+                msgBoxContent.classList.remove('scale-95');
+                msgBoxContent.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeMsgBox() {
+            msgBoxContent.classList.remove('scale-100');
+            msgBoxContent.classList.add('scale-95');
+            setTimeout(() => {
+                msgBox.classList.add('hidden');
+                msgBox.classList.remove('flex');
+            }, 200);
+        }
+
+        // --- Navigation ---
+        function hideAllScreens() {
+            screens.forEach(screen => {
+                screen.classList.remove('active');
+            });
+            // Update active state on nav buttons
+            const btns = document.querySelectorAll('.nav-btn');
+            btns.forEach(btn => btn.classList.remove('bg-blue-light', 'text-navy'));
+        }
+
+        function navTo(screenName) {
+            hideAllScreens();
+            document.getElementById(`screen-${screenName}`).classList.add('active');
+            
+            // Highlight current menu item
+            const btns = document.querySelectorAll('.nav-btn');
+            btns.forEach(btn => {
+                if(btn.textContent.toLowerCase().includes(screenName.replace('1',''))) {
+                    btn.classList.add('bg-blue-light', 'text-navy');
+                }
+            });
+            
+            // Auto close mobile menu if open
+            if(window.innerWidth < 768) {
+                navMenu.classList.add('hidden');
+            }
+        }
+
+        function toggleMobileMenu() {
+            navMenu.classList.toggle('hidden');
+            navMenu.classList.toggle('flex');
+        }
+
+        // --- Login & Setup ---
+        function startGame() {
+            const input = document.getElementById('playerName').value.trim();
+            if (input === "") {
+                showMsg('Peringatan', 'Harap masukkan nama kamu terlebih dahulu!');
+                return;
+            }
+            
+            gameState.playerName = input;
+            
+            // Update UI with player name
+            document.getElementById('displayPlayerName').textContent = input;
+            document.getElementById('homePlayerName').textContent = input;
+            document.getElementById('profileName').textContent = input;
+            document.getElementById('certName').textContent = input.toUpperCase();
+            
+            // Set current date for cert
+            const today = new Date();
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            document.getElementById('certDate').textContent = today.toLocaleDateString('id-ID', options);
+            
+            // Show Sidebar and Header
+            sidebar.classList.remove('hidden');
+            sidebar.classList.add('flex');
+            playerHeader.classList.remove('hidden');
+            playerHeader.classList.add('flex');
+            
+            // Go to home
+            navTo('home');
+        }
+
+        // --- Game Logic: Study Case ---
+        function checkCase(answer) {
+            if (answer === 'B') {
+                showMsg('Jawaban Tepat!', 'Hebat! Mengajak teman mengenal budaya secara positif adalah cara terbaik untuk melestarikan budaya kita.');
+                setTimeout(() => navTo('game1'), 2500);
+            } else {
+                showMsg('Kurang Tepat', 'Coba pikirkan lagi tindakan yang paling bisa merangkul temanmu namun tetap melestarikan budaya kita.');
+            }
+        }
+
+        // --- Game Logic: Drag & Drop (Game 1) ---
+        function updateLives() {
+            let hearts = '';
+            for(let i=0; i<gameState.lives; i++) hearts += '❤️';
+            for(let i=0; i<(3-gameState.lives); i++) hearts += '🖤';
+            document.getElementById('lifeDisplay').textContent = hearts;
+            
+            if(gameState.lives <= 0) {
+                showMsg('Game Over!', 'Nyawa kamu habis. Coba ulangi lagi dari awal!');
+                // Reset logic can go here
+                setTimeout(() => {
+                    gameState.lives = 3;
+                    gameState.matchedCount = 0;
+                    updateLives();
+                    resetDragGame();
+                }, 2000);
+            }
+        }
+
+        const draggables = document.querySelectorAll('.draggable');
+        const dropzones = document.querySelectorAll('.dropzone');
+
+        draggables.forEach(draggable => {
+            draggable.addEventListener('dragstart', () => {
+                draggable.classList.add('dragging', 'opacity-50');
+            });
+
+            draggable.addEventListener('dragend', () => {
+                draggable.classList.remove('dragging', 'opacity-50');
+            });
+        });
+
+        dropzones.forEach(zone => {
+            zone.addEventListener('dragover', e => {
+                e.preventDefault(); // allow dropping
+                zone.classList.add('dragover');
+            });
+
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('dragover');
+            });
+
+            zone.addEventListener('drop', e => {
+                e.preventDefault();
+                zone.classList.remove('dragover');
+                
+                const draggedElement = document.querySelector('.dragging');
+                if(!draggedElement) return;
+
+                const matchId = draggedElement.getAttribute('data-id');
+                const targetId = zone.getAttribute('data-match');
+
+                if (matchId === targetId) {
+                    // Correct!
+                    zone.appendChild(draggedElement);
+                    zone.classList.add('correct');
+                    draggedElement.setAttribute('draggable', 'false');
+                    draggedElement.classList.remove('draggable', 'hover:border-navy');
+                    draggedElement.classList.add('bg-green-500', 'cursor-default');
+                    
+                    gameState.matchedCount++;
+                    if(gameState.matchedCount === gameState.totalPairs) {
+                        setTimeout(() => {
+                            showMsg('Level Selesai!', 'Luar biasa! Kamu berhasil mencocokkan semua rumah adat.');
+                        }, 500);
+                    }
+                } else {
+                    // Wrong!
+                    gameState.lives--;
+                    updateLives();
+                    if(gameState.lives > 0) {
+                        showMsg('Belum Tepat!', `Jawaban salah. Kamu kehilangan 1 nyawa. Sisa nyawa: ${gameState.lives}`);
+                    }
+                }
+            });
+        });
+
+        function showAnswers() {
+            showMsg('Kunci Jawaban', 'Rumah Gadang (Sumbar), Rumah Tongkonan (Sulsel), Joglo (Jateng), Rumah Honai (Papua).');
+        }
+
+        function resetDragGame() {
+            const container = document.getElementById('draggables');
+            const items = document.querySelectorAll('#screen-game1 .bg-blue-light, #screen-game1 .bg-green-500');
+            
+            // Move items back to container and reset classes
+            items.forEach(item => {
+                if(item.hasAttribute('data-id')) {
+                    container.appendChild(item);
+                    item.setAttribute('draggable', 'true');
+                    item.className = 'draggable bg-blue-light text-white font-bold p-3 rounded-lg text-center shadow border-2 border-transparent hover:border-navy';
+                }
+            });
+            
+            dropzones.forEach(z => z.classList.remove('correct'));
+        }
+
+        // --- Game Logic: Refleksi & Sertifikat ---
+        function saveRefleksi() {
+            const text = document.getElementById('refleksiText').value.trim();
+            if(text === "") {
+                showMsg('Ops!', 'Jangan lupa tuliskan refleksimu terlebih dahulu ya.');
+            } else {
+                showMsg('Berhasil Disimpan', 'Terima kasih atas refleksimu! Pemikiranmu sangat berharga.');
+                document.getElementById('refleksiText').value = ""; // clear
+                setTimeout(() => navTo('profil'), 2000);
+            }
+        }
+
+        function downloadCert() {
+            showMsg('Mengunduh...', `Sertifikat atas nama ${gameState.playerName} sedang disiapkan untuk diunduh (Simulasi).`);
+        }
+
+        // Init setup
+        updateLives();
+
+    </script>
+</body>
+</html>
